@@ -1,0 +1,8 @@
+ClipQuery
+
+Copyright (c) 2026 ClipQuery.
+
+All rights reserved.
+
+This build is provided as application software for end users. Third-party
+runtime dependencies remain subject to their respective licenses.

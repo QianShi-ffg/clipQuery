@@ -1,0 +1,30 @@
+{
+  "name": "clipquery",
+  "private": true,
+  "version": "0.2.5",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "tauri": "tauri",
+    "tauri:dev": "tauri dev",
+    "tauri:build": "npm run tauri:build:raw && npm run nsis:patch && npm run nsis:patch",
+    "tauri:build:raw": "tauri build",
+    "nsis:patch": "node scripts/patch-nsis-installer.cjs",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@fluentui/web-components": "^2.6.1",
+    "@tauri-apps/api": "^2.0.0",
+    "markdown-it": "^14.2.0",
+    "svelte": "^5.0.0"
+  },
+  "devDependencies": {
+    "@sveltejs/vite-plugin-svelte": "^5.0.0",
+    "@tauri-apps/cli": "^2.0.0",
+    "@tsconfig/svelte": "^5.0.4",
+    "@types/markdown-it": "^14.1.2",
+    "typescript": "^5.6.0",
+    "vite": "^6.0.0"
+  }
+}
