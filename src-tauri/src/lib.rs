@@ -95,6 +95,7 @@ struct AssistantErrorPayload {
 struct AppState {
     panel_initialized: AtomicBool,
     panel_ready: AtomicBool,
+    pinned: AtomicBool,
     snap_animating: AtomicBool,
     snap_generation: AtomicU64,
     pending_selection: std::sync::Mutex<Option<String>>,
@@ -156,6 +157,29 @@ fn panel_ready(app: AppHandle) {
             let _ = panel.emit("selection-to-input", SelectionPayload { text });
         }
     }
+}
+
+#[tauri::command]
+fn get_panel_pinned(app: AppHandle) -> bool {
+    app.state::<AppState>().pinned.load(Ordering::SeqCst)
+}
+
+#[tauri::command]
+fn toggle_panel_pinned(app: AppHandle) -> bool {
+    let state = app.state::<AppState>();
+    let next = !state.pinned.load(Ordering::SeqCst);
+    state.pinned.store(next, Ordering::SeqCst);
+
+    if let Some(panel) = app.get_webview_window("panel") {
+        if next {
+            let _ = panel.show();
+            set_panel_topmost(&panel);
+        } else {
+            clear_panel_topmost(&panel);
+        }
+    }
+
+    next
 }
 
 #[tauri::command]
@@ -258,6 +282,8 @@ pub fn run() {
             load_settings,
             save_settings,
             panel_ready,
+            get_panel_pinned,
+            toggle_panel_pinned,
             send_message,
             hide_panel,
             minimize_panel,
@@ -413,12 +439,17 @@ fn show_panel(app: &AppHandle, focus: bool) {
             set_panel_size_for_monitor(&panel);
         }
         if focus {
-            let _ = panel.set_always_on_top(true);
+            if app.state::<AppState>().pinned.load(Ordering::SeqCst) {
+                set_panel_topmost(&panel);
+            } else {
+                let _ = panel.set_always_on_top(true);
+            }
             let _ = panel.show();
             let _ = panel.set_focus();
         } else {
             show_panel_no_activate(&panel);
         }
+        ensure_panel_pinned_topmost(&panel);
 
         let _ = panel.emit("panel-open", ());
         let panel_clone = panel.clone();
@@ -447,8 +478,34 @@ fn show_panel_no_activate(panel: &tauri::WebviewWindow) {
     let _ = panel.show();
 }
 
+fn ensure_panel_pinned_topmost(panel: &tauri::WebviewWindow) {
+    if panel.state::<AppState>().pinned.load(Ordering::SeqCst) {
+        set_panel_topmost(panel);
+    }
+}
+
+#[cfg(windows)]
+fn set_panel_topmost(panel: &tauri::WebviewWindow) {
+    if let Ok(hwnd) = panel.hwnd() {
+        unsafe {
+            let flags = SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE;
+            let _ = SetWindowPos(hwnd, Some(HWND_TOPMOST), 0, 0, 0, 0, flags);
+        }
+    } else {
+        let _ = panel.set_always_on_top(true);
+    }
+}
+
+#[cfg(not(windows))]
+fn set_panel_topmost(panel: &tauri::WebviewWindow) {
+    let _ = panel.set_always_on_top(true);
+}
+
 #[cfg(windows)]
 fn clear_panel_topmost(panel: &tauri::WebviewWindow) {
+    if panel.state::<AppState>().pinned.load(Ordering::SeqCst) {
+        return;
+    }
     if let Ok(hwnd) = panel.hwnd() {
         unsafe {
             let flags = SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE;
@@ -461,6 +518,9 @@ fn clear_panel_topmost(panel: &tauri::WebviewWindow) {
 
 #[cfg(not(windows))]
 fn clear_panel_topmost(panel: &tauri::WebviewWindow) {
+    if panel.state::<AppState>().pinned.load(Ordering::SeqCst) {
+        return;
+    }
     let _ = panel.set_always_on_top(false);
 }
 
@@ -619,6 +679,9 @@ fn animate_window_position(
     }
 
     let _ = window.set_position(PhysicalPosition::new(target_x, target_y));
+    if let Some(panel) = window.app_handle().get_webview_window("panel") {
+        ensure_panel_pinned_topmost(&panel);
+    }
     state.snap_animating.store(false, Ordering::SeqCst);
 }
 

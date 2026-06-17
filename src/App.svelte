@@ -28,6 +28,7 @@
   let messages: ChatMessage[] = [];
   let loading = false;
   let inputText = '';
+  let panelPinned = false;
   let shouldFollowConversation = true;
   let panelState: 'opening' | 'open' | 'closing' = 'opening';
   let settingsSaving = false;
@@ -44,6 +45,7 @@
 
   onMount(async () => {
     await refreshSettings();
+    panelPinned = await invoke<boolean>('get_panel_pinned');
     requestAnimationFrame(() => {
       panelState = 'open';
     });
@@ -208,6 +210,10 @@
     await invoke('toggle_panel_maximize');
   }
 
+  async function togglePanelPinned() {
+    panelPinned = await invoke<boolean>('toggle_panel_pinned');
+  }
+
   function goSettings() {
     pageDirection = 1;
     page = 'settings';
@@ -269,6 +275,13 @@
   </svg>
 {/snippet}
 
+{#snippet pinIcon()}
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="m15 4 5 5-3.2 3.2.8 4.3-1.1 1.1-4.7-4.7-5 5H5.4v-1.4l5-5-4.7-4.7 1.1-1.1 4.3.8L15 4Z" />
+    <path d="m9.9 14.1 4 4" />
+  </svg>
+{/snippet}
+
 <main class={`window-shell panel-window ${panelState}`}>
   <section class={`glass-surface panel-surface ${page === 'settings' ? 'settings-view' : ''}`}>
     <header class="panel-header" role="toolbar" tabindex="0" on:pointerdown={startWindowDrag}>
@@ -286,6 +299,16 @@
         {#if page === 'chat'}
           <button class="caption-button" on:pointerdown|stopPropagation on:click={goSettings} aria-label="Settings">
             {@render settingsIcon()}
+          </button>
+          <button
+            class={`caption-button pin-button ${panelPinned ? 'active' : ''}`}
+            on:pointerdown|stopPropagation
+            on:click={togglePanelPinned}
+            aria-label={panelPinned ? 'Unpin from desktop' : 'Pin to desktop'}
+            aria-pressed={panelPinned}
+            title={panelPinned ? 'Unpin' : 'Pin'}
+          >
+            {@render pinIcon()}
           </button>
         {/if}
         <button class="caption-button close-button" on:pointerdown|stopPropagation on:click={closePanel} aria-label="Close">

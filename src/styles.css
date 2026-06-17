@@ -235,6 +235,15 @@ svg {
   background: rgba(17, 24, 39, 0.08);
 }
 
+.pin-button.active {
+  color: #1f6f9f;
+  background: rgba(203, 213, 225, 0.72);
+}
+
+.pin-button.active svg {
+  fill: rgba(31, 111, 159, 0.1);
+}
+
 .close-button:hover {
   color: #ffffff;
   background: #c42b1c;
@@ -645,6 +654,15 @@ svg {
   .caption-button,
   .composer-actions button {
     color: #e5edf5;
+  }
+
+  .pin-button.active {
+    color: #8bc9f0;
+    background: rgba(75, 85, 99, 0.66);
+  }
+
+  .pin-button.active svg {
+    fill: rgba(139, 201, 240, 0.12);
   }
 
   .settings-page label,
